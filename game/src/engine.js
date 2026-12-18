@@ -1,118 +1,257 @@
-import { buildDeck } from './cards.js';
+// Lantern Duel — game engine.
+// Pure logic, no DOM: the same file drives the browser UI and the
+// headless balance simulations. You duel the Keeper of the Ninth Lantern;
+// both sides spend light to play cards, and same-colour chains multiply.
 
-// Pure duel engine: no DOM here, so the rules can be unit-tested in Node.
-export function newDuel(rng = Math.random) {
-  const make = () => ({ life: 30, shield: 0, deck: buildDeck(rng), hand: [] });
-  const state = {
-    you: make(), opp: make(), round: 1, energy: 3, score: 0,
-    lastSuit: null, combo: 0, bestCombo: 0, over: null, log: [],
+const Cards =
+  typeof require !== "undefined" ? require("./cards.js") : window.LanternCards;
+
+const MAX_LIFE = 40;
+const HAND_LIMIT = 7;
+const OPENING_HAND = 5;
+const BASE_LIGHT = 3;
+
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  draw(state, 'you', 5);
-  draw(state, 'opp', 5);
-  log(state, 'The lanterns are lit. Your move, Bearer.');
+}
+
+function makeSide(name) {
+  return {
+    name,
+    life: MAX_LIFE,
+    shield: 0,
+    light: BASE_LIGHT,
+    hand: [],
+    deck: [],
+    discard: [],
+    score: 0,
+  };
+}
+
+function newGame(seed) {
+  const rng = mulberry(seed == null ? (Math.random() * 1e9) | 0 : seed);
+  const state = {
+    rng,
+    round: 1,
+    turn: "player",
+    over: false,
+    winner: null,
+    chainSuit: null,
+    chainLength: 0,
+    log: ["The Keeper lights the ninth lantern. Your move."],
+    player: makeSide("You"),
+    keeper: makeSide("Keeper"),
+  };
+  state.player.deck = Cards.buildDeck(rng);
+  state.keeper.deck = Cards.buildDeck(rng);
+  draw(state, state.player, OPENING_HAND + 1);
+  draw(state, state.keeper, OPENING_HAND);
   return state;
 }
 
-export function log(state, text) {
-  state.log.unshift(text);
-  state.log = state.log.slice(0, 5);
+function draw(state, side, count) {
+  for (let i = 0; i < count; i++) {
+    if (side.hand.length >= HAND_LIMIT) return;
+    if (side.deck.length === 0) {
+      side.deck = side.discard;
+      side.discard = [];
+      for (let k = side.deck.length - 1; k > 0; k--) {
+        const j = Math.floor(state.rng() * (k + 1));
+        const tmp = side.deck[k];
+        side.deck[k] = side.deck[j];
+        side.deck[j] = tmp;
+      }
+      if (side.deck.length === 0) return;
+    }
+    side.hand.push(side.deck.pop());
+  }
 }
 
-export function draw(state, who, count) {
+// Keeper light grows from round 8 so a passive player eventually loses.
+function lightFor(state, who) {
+  if (who === "keeper" && state.round >= 8) {
+    return BASE_LIGHT + Math.min(3, Math.floor((state.round - 6) / 2));
+  }
+  return BASE_LIGHT;
+}
+
+function comboMultiplier(state, card) {
+  if (state.chainSuit === card.suit && state.chainLength > 0) {
+    return 1 + 0.5 * state.chainLength;
+  }
+  return 1;
+}
+
+function dealDamage(state, target, amount, pierce) {
+  let left = amount;
+  if (!pierce && target.shield > 0) {
+    const soaked = Math.min(target.shield, left);
+    target.shield -= soaked;
+    left -= soaked;
+  }
+  target.life -= left;
+  return left;
+}
+
+function checkEnd(state) {
+  if (state.keeper.life <= 0) {
+    state.over = true;
+    state.winner = "player";
+    state.player.score += 500 + state.player.life * 10;
+    state.log.push("The ninth lantern gutters out. You win.");
+  } else if (state.player.life <= 0) {
+    state.over = true;
+    state.winner = "keeper";
+    state.log.push("Your light fades. The Keeper keeps the ninth lantern.");
+  }
+}
+
+// Play hand[index] for `who` ("player" | "keeper"). Returns true if legal.
+function playCard(state, who, index) {
+  if (state.over || state.turn !== who) return false;
   const side = state[who];
-  for (let i = 0; i < count; i += 1) {
-    if (side.deck.length === 0) side.deck = buildDeck(Math.random);
-    if (side.hand.length < 7) side.hand.push(side.deck.pop());
+  const foe = who === "player" ? state.keeper : state.player;
+  const card = side.hand[index];
+  if (!card || card.cost > side.light) return false;
+
+  side.hand.splice(index, 1);
+  side.light -= card.cost;
+  const mult = comboMultiplier(state, card);
+  const power = Math.round(card.power * mult);
+  if (state.chainSuit === card.suit) state.chainLength += 1;
+  else {
+    state.chainSuit = card.suit;
+    state.chainLength = 1;
+  }
+
+  let note = "";
+  if (card.kind === "strike") {
+    const dealt = dealDamage(state, foe, power, false);
+    side.score += dealt * 10;
+    note = `${dealt} damage`;
+  } else if (card.kind === "flare") {
+    const dealt = dealDamage(state, foe, power, true);
+    side.score += dealt * 10;
+    note = `${dealt} damage through shield`;
+  } else if (card.kind === "guard") {
+    side.shield += power;
+    note = `+${power} shield`;
+  } else if (card.kind === "drain") {
+    const dealt = dealDamage(state, foe, power, false);
+    const healed = Math.min(MAX_LIFE - side.life, Math.floor(dealt / 2));
+    side.life += healed;
+    side.score += dealt * 10;
+    note = `${dealt} damage, healed ${healed}`;
+  } else if (card.kind === "mend") {
+    const healed = Math.min(MAX_LIFE - side.life, power);
+    side.life += healed;
+    note = `healed ${healed}`;
+  } else if (card.kind === "spark") {
+    draw(state, side, card.power);
+    side.light += 1;
+    note = `drew ${card.power}, +1 light`;
+  }
+  side.discard.push(card);
+  const combo = mult > 1 ? ` (combo x${mult.toFixed(1)})` : "";
+  state.log.push(`${side.name} plays ${card.name}${combo}: ${note}.`);
+  checkEnd(state);
+  return true;
+}
+
+function beginTurn(state, who) {
+  const side = state[who];
+  side.shield = Math.floor(side.shield / 2);
+  side.light = lightFor(state, who);
+  state.chainSuit = null;
+  state.chainLength = 0;
+  draw(state, side, 2);
+}
+
+function endTurn(state) {
+  if (state.over) return;
+  if (state.turn === "player") {
+    state.turn = "keeper";
+    beginTurn(state, "keeper");
+    keeperAct(state);
+    if (!state.over) {
+      state.round += 1;
+      state.turn = "player";
+      beginTurn(state, "player");
+      state.log.push(`Round ${state.round}. Your move.`);
+    }
   }
 }
 
-function damage(state, target, amount) {
-  const side = state[target];
-  const blocked = Math.min(side.shield, amount);
-  side.shield -= blocked;
-  side.life = Math.max(0, side.life - (amount - blocked));
-  return amount - blocked;
-}
-
-// Play hand[index] for `who`. Returns {ok, events} — never throws on bad input.
-export function playCard(state, who, index) {
-  if (state.over) return { ok: false, reason: 'duel over' };
-  const me = state[who];
-  const foe = who === 'you' ? 'opp' : 'you';
-  const card = me.hand[index];
-  if (!card) return { ok: false, reason: 'no such card' };
-  if (who === 'you' && card.cost > state.energy) return { ok: false, reason: 'not enough light' };
-
-  me.hand.splice(index, 1);
-  if (who === 'you') state.energy -= card.cost;
-
-  const chained = state.lastSuit === card.suit;
-  state.combo = chained ? state.combo + 1 : 0;
-  state.bestCombo = Math.max(state.bestCombo, state.combo);
-  const bonus = chained && (card.kind === 'strike' || card.kind === 'surge') ? 2 : 0;
-  state.lastSuit = card.suit;
-
-  const name = who === 'you' ? 'You play' : 'Keeper plays';
-  if (card.kind === 'strike' || card.kind === 'surge') {
-    const dealt = damage(state, foe, card.power + bonus);
-    log(state, `${name} ${card.name} — ${dealt} damage${bonus ? ' (combo +2!)' : ''}.`);
-    if (who === 'you') state.score += dealt * 10 + (bonus ? 25 * state.combo : 0);
-    if (card.kind === 'surge') draw(state, who, 1);
-  } else if (card.kind === 'guard') {
-    me.shield += card.power;
-    log(state, `${name} ${card.name} — shield rises to ${me.shield}.`);
-    if (who === 'you') state.score += 15;
-  } else if (card.kind === 'mend') {
-    me.life = Math.min(30, me.life + card.power);
-    log(state, `${name} ${card.name} — life restored to ${me.life}.`);
-    if (who === 'you') state.score += 15;
+// Keeper AI: greedy one-ply scoring with a small same-colour chain bonus,
+// plus a defensive tilt when its life runs low.
+function keeperAct(state) {
+  let guard = 0;
+  while (!state.over && guard++ < 20) {
+    const side = state.keeper;
+    let best = -1;
+    let bestValue = 0.5;
+    for (let i = 0; i < side.hand.length; i++) {
+      const card = side.hand[i];
+      if (card.cost > side.light) continue;
+      const mult = comboMultiplier(state, card);
+      let value = card.power * mult - card.cost * 1.2;
+      if (card.kind === "guard") value *= side.life < 18 ? 1.3 : 0.7;
+      if (card.kind === "mend") value *= side.life < 22 ? 1.4 : 0.2;
+      if (card.kind === "spark") value += 3;
+      if (state.chainSuit === card.suit) value += 1.5;
+      if (value > bestValue) {
+        bestValue = value;
+        best = i;
+      }
+    }
+    if (best < 0) break;
+    if (!playCard(state, "keeper", best)) break;
   }
-
-  if (state.opp.life <= 0) state.over = 'win';
-  if (state.you.life <= 0) state.over = 'loss';
-  if (state.over === 'win') state.score += 300 + state.you.life * 10;
-  return { ok: true, card, bonus };
 }
 
-// Simple but purposeful Keeper AI: finish if possible, heal when hurt,
-// shield when the player is chaining, otherwise play its strongest affordable card.
-export function keeperTurn(state, rng = Math.random) {
-  const played = [];
-  // The Keeper's lanterns burn brighter as the duel drags on: from round 6 it
-  // spends 4 light a turn, so stalling behind shields stops being safe.
-  let light = state.round >= 6 ? 4 : 3;
-  for (let guard = 0; guard < 6 && !state.over; guard += 1) {
-    const hand = state.opp.hand;
-    const affordable = hand.map((c, i) => [c, i]).filter(([c]) => c.cost <= light);
-    if (!affordable.length) break;
-    let pick = null;
-    const lethal = affordable.find(([c]) => (c.kind === 'strike' || c.kind === 'surge')
-      && c.power >= state.you.life + state.you.shield);
-    const heal = affordable.find(([c]) => c.kind === 'mend');
-    const ward = affordable.find(([c]) => c.kind === 'guard');
-    if (lethal) pick = lethal;
-    else if (state.opp.life <= 12 && heal) pick = heal;
-    else if (state.combo >= 1 && ward && rng() < 0.7) pick = ward;
-    else pick = affordable.sort((a, b) => b[0].power - a[0].power)[0];
-    light -= pick[0].cost;
-    const result = playCard(state, 'opp', pick[1]);
-    if (result.ok) played.push(result.card);
-    else break;
+// Greedy strategy used by the balance simulation (also a decent hint).
+function greedyStep(state, who) {
+  const side = state[who];
+  const foe = who === "player" ? state.keeper : state.player;
+  let best = -1;
+  let bestValue = 0.5;
+  for (let i = 0; i < side.hand.length; i++) {
+    const card = side.hand[i];
+    if (card.cost > side.light) continue;
+    const mult = comboMultiplier(state, card);
+    let value = card.power * mult - card.cost * 1.2;
+    if (card.kind === "guard") value *= side.life < 18 ? 1.3 : 0.7;
+    if (card.kind === "mend") value *= side.life < 22 ? 1.4 : 0.2;
+    if (card.kind === "spark") value += 3;
+    if (state.chainSuit === card.suit) value += 1.5;
+    if ((card.kind === "strike" || card.kind === "flare" || card.kind === "drain") &&
+        card.power * mult >= foe.life + (card.kind === "flare" ? 0 : foe.shield)) {
+      value += 100;
+    }
+    if (value > bestValue) {
+      bestValue = value;
+      best = i;
+    }
   }
-  return played;
+  if (best < 0) return false;
+  return playCard(state, who, best);
 }
 
-export function endPlayerTurn(state, rng = Math.random) {
-  if (state.over) return [];
-  const played = keeperTurn(state, rng);
-  if (!state.over) {
-    state.round += 1;
-    state.energy = 3;
-    state.you.shield = Math.floor(state.you.shield / 2);
-    state.opp.shield = Math.floor(state.opp.shield / 2);
-    draw(state, 'you', 2);
-    draw(state, 'opp', 2);
-    log(state, `Round ${state.round} — light refills, shields fade by half.`);
-  }
-  return played;
-}
+const EngineApi = {
+  MAX_LIFE,
+  HAND_LIMIT,
+  newGame,
+  playCard,
+  endTurn,
+  greedyStep,
+  comboMultiplier,
+};
+if (typeof module !== "undefined" && module.exports) module.exports = EngineApi;
+if (typeof window !== "undefined") window.LanternEngine = EngineApi;
