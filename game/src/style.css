@@ -1,0 +1,76 @@
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{font-family:Georgia,'Times New Roman',serif;color:#fff7e6;
+ background:radial-gradient(900px 500px at 20% -10%,#7a2d12 0,transparent 60%),
+ radial-gradient(900px 600px at 85% 110%,#0b3b4d 0,transparent 55%),
+ linear-gradient(160deg,#160b24,#241033 45%,#0a1c2b);min-height:100vh}
+#app{max-width:1280px;margin:0 auto;padding:18px 28px 24px}
+.screen{min-height:calc(100vh - 42px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.hidden{display:none!important}
+.eyebrow{letter-spacing:.35em;font-size:13px;color:#ffcf87;margin:0 0 10px}
+h1{font-size:104px;line-height:.92;margin:0;font-weight:900;text-shadow:0 6px 40px #ff8c3b66}
+h1 em{color:#ffb347;font-style:italic}
+.tagline{max-width:680px;font-size:20px;line-height:1.5;color:#f3e2c2}
+.title-lanterns{font-size:34px;color:#ffcf87;letter-spacing:28px;text-shadow:0 0 24px #ffb347}
+.title-cards{display:flex;gap:18px;margin:14px 0 24px;transform:rotate(-2deg)}
+.mini-card{width:118px;height:164px;border-radius:14px;padding:12px;text-align:left;
+ border:2px solid #ffffff55;box-shadow:0 18px 40px #0009;display:flex;flex-direction:column}
+.mini-card b{font-size:38px}.mini-card span{font-size:52px;text-align:center;margin:auto}
+.mini-card small{letter-spacing:.25em;text-align:center}
+.ember{background:linear-gradient(160deg,#a83a12,#5c1608)}.tide{background:linear-gradient(160deg,#116b84,#07303f)}
+.star{background:linear-gradient(160deg,#6b4bb5,#2a1657)}
+.primary{font:inherit;font-size:19px;font-weight:700;color:#2a1400;background:linear-gradient(#ffd98a,#ffab3d);
+ border:0;border-radius:999px;padding:14px 30px;cursor:pointer;box-shadow:0 10px 30px #ff9a2e55}
+.primary:hover{filter:brightness(1.08)}.primary:disabled{opacity:.45;cursor:default}
+.how{color:#cdbb96;font-size:15px}kbd{background:#ffffff22;border:1px solid #ffffff44;border-bottom-width:3px;
+ border-radius:6px;padding:1px 7px;font-family:inherit}
+#table-screen{justify-content:flex-start;text-align:left;gap:10px}
+.topbar{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{letter-spacing:.25em;color:#ffcf87;font-weight:700}
+#turn-banner{font-size:24px;font-style:italic;color:#ffe2ae}
+.scoreboard{display:flex;gap:18px;align-items:center}
+.scoreboard button{background:#ffffff18;color:inherit;border:1px solid #ffffff33;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}
+.fighter{width:100%;display:flex;align-items:center;gap:18px;background:#ffffff0d;border:1px solid #ffffff22;
+ border-radius:18px;padding:12px 18px}
+.portrait{width:72px;height:72px;flex:0 0 72px;border-radius:50%;display:grid;place-items:center;font-size:40px;
+ background:radial-gradient(circle at 35% 30%,#ffd98a,#b45a12);box-shadow:0 0 30px #ffb34766}
+.portrait.you{background:radial-gradient(circle at 35% 30%,#bfefff,#176b84);box-shadow:0 0 30px #39c2d766}
+.fighter-info{flex:1}.fighter-info h2{margin:0 0 6px;font-size:23px}.fighter-info p{margin:6px 0 0;color:#e8d7b4}
+.lifebar{height:14px;background:#0008;border-radius:999px;overflow:hidden;border:1px solid #ffffff33}
+.lifebar div{height:100%;width:100%;background:linear-gradient(90deg,#ff5a3c,#ffb347);transition:width .5s}
+.lifebar.player-life div{background:linear-gradient(90deg,#2ee6a8,#39c2d7)}
+.hand{display:flex;gap:12px;justify-content:center;min-height:150px;align-items:flex-end}
+.opp-hand{min-height:96px}
+.card-back{width:64px;height:92px;border-radius:10px;border:2px solid #ffcf8766;display:grid;place-items:center;
+ font-size:28px;color:#ffcf87;background:repeating-linear-gradient(45deg,#3a1c5c 0 8px,#2a1245 8px 16px);
+ box-shadow:0 10px 24px #0008}
+.arena{width:100%;display:grid;grid-template-columns:1.4fr 1fr;gap:16px;min-height:104px}
+#played-zone{border:2px dashed #ffcf8755;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;background:#0003}
+.arena-hint{color:#cdbb96;font-style:italic;font-size:18px;text-align:center}
+#log{background:#0005;border:1px solid #ffffff1f;border-radius:18px;padding:12px 16px;font-size:15px;line-height:1.55;color:#f3e2c2;overflow:hidden}
+#log div:first-child{color:#ffe2ae;font-weight:700}
+.your-hand{width:100%;padding-top:4px}
+.card{width:168px;height:228px;border-radius:16px;padding:12px;text-align:left;color:#fff7e6;cursor:pointer;
+ border:2px solid #ffffff66;box-shadow:0 16px 34px #000a;display:flex;flex-direction:column;font:inherit;
+ transition:transform .15s,box-shadow .15s;position:relative}
+.card:hover:not(:disabled){transform:translateY(-14px) rotate(-1deg);box-shadow:0 26px 44px #000c,0 0 28px #ffb34755}
+.card:disabled{opacity:.42;cursor:default}
+.card .cost{position:absolute;top:-12px;right:-10px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+ background:radial-gradient(circle at 35% 30%,#fff3c4,#ffab3d);color:#2a1400;font-weight:900;font-size:19px;border:2px solid #fff8}
+.card .suit{font-size:15px;letter-spacing:.28em}
+.card .glyph{font-size:64px;text-align:center;margin:10px 0 2px;text-shadow:0 4px 20px #0009}
+.card h3{margin:2px 0;font-size:21px;line-height:1.1}
+.card p{margin:0;font-size:14.5px;line-height:1.35;color:#fff3da}
+.card .power{margin-top:auto;font-size:17px;font-weight:700}
+.card.ember{background:linear-gradient(165deg,#c44a16,#571507)}
+.card.tide{background:linear-gradient(165deg,#14809c,#062c3c)}
+.card.thorn{background:linear-gradient(165deg,#3f7d2c,#14300f)}
+.card.star{background:linear-gradient(165deg,#7a55c7,#24104d)}
+.card.combo{outline:3px solid #ffd98a;outline-offset:2px}
+.played-mini{width:76px;height:104px;border-radius:10px;padding:8px;border:2px solid #ffffff66;display:flex;flex-direction:column}
+.played-mini b{font-size:26px}.played-mini span{font-size:30px;text-align:center;margin:auto}
+.played-mini small{letter-spacing:.18em;text-align:center;font-size:10px}
+.end-stats{display:flex;gap:44px;margin:18px 0 26px}
+.end-stats div{display:flex;flex-direction:column}.end-stats b{font-size:52px;color:#ffb347}
+.end-stats small{letter-spacing:.25em;color:#cdbb96}
+.shake{animation:shake .4s}@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@media(max-width:900px){h1{font-size:64px}.card{width:128px;height:196px}.arena{grid-template-columns:1fr}}
