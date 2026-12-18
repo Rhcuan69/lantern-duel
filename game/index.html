@@ -1,83 +1,15 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lantern Duel — Ember &amp; Tide</title>
+<title>Lantern Duel — Keeper of the Ninth Lantern</title>
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
-<main id="app" aria-label="Lantern Duel card game">
-  <section id="title-screen" class="screen">
-    <div class="title-lanterns" aria-hidden="true"><span>✦</span><span>◆</span><span>✦</span></div>
-    <p class="eyebrow">A DUEL OF EMBER, TIDE, THORN &amp; STAR</p>
-    <h1>Lantern<br><em>Duel</em></h1>
-    <p class="tagline">Outplay the Keeper of the Ninth Lantern. Spend light wisely,
-      chain matching suits for combo fire, and shield before the tide turns.</p>
-    <div class="title-cards" aria-hidden="true">
-      <div class="mini-card ember"><b>7</b><span>♨</span><small>EMBER</small></div>
-      <div class="mini-card tide"><b>5</b><span>≋</span><small>TIDE</small></div>
-      <div class="mini-card star"><b>9</b><span>✦</span><small>STAR</small></div>
-    </div>
-    <button id="start-btn" class="primary">Light the lanterns — Start duel</button>
-    <p class="how">Click a card or press <kbd>1</kbd>–<kbd>5</kbd> to play it ·
-      <kbd>Enter</kbd> ends your turn · <kbd>R</kbd> restarts · First to 0 life loses ·
-      From round 6 the Keeper's light rises — finish early</p>
-  </section>
-
-  <section id="table-screen" class="screen hidden">
-    <header class="topbar">
-      <div class="brand">✦ LANTERN DUEL</div>
-      <div id="turn-banner">Your turn</div>
-      <div class="scoreboard">
-        <span>Round <b id="round">1</b></span>
-        <span>Score <b id="score">0</b></span>
-        <button id="sound-btn" title="Toggle sound">♪ On</button>
-      </div>
-    </header>
-
-    <div class="fighter opponent">
-      <div class="portrait keeper" aria-hidden="true">♜</div>
-      <div class="fighter-info">
-        <h2>Keeper of the Ninth Lantern</h2>
-        <div class="lifebar"><div id="opp-life-fill"></div></div>
-        <p>Life <b id="opp-life">30</b>/30 · Shield <b id="opp-shield">0</b> · Deck <b id="opp-deck">20</b></p>
-      </div>
-      <div id="opp-hand" class="hand opp-hand" aria-label="Opponent hand"></div>
-    </div>
-
-    <div class="arena">
-      <div id="played-zone" aria-live="polite"><span class="arena-hint">Play a card — matching the last suit adds +2 combo damage</span></div>
-      <div id="log" aria-live="polite"></div>
-    </div>
-
-    <div class="fighter player">
-      <div class="portrait you" aria-hidden="true">♞</div>
-      <div class="fighter-info">
-        <h2>You, the Lantern Bearer</h2>
-        <div class="lifebar player-life"><div id="you-life-fill"></div></div>
-        <p>Life <b id="you-life">30</b>/30 · Shield <b id="you-shield">0</b> ·
-           Light <b id="energy">3</b>/3 <span id="energy-pips"></span> · Deck <b id="you-deck">20</b></p>
-      </div>
-      <button id="end-turn" class="primary">End turn ⏎</button>
-    </div>
-
-    <div id="your-hand" class="hand your-hand" aria-label="Your hand"></div>
-    <p class="how">Keys <kbd>1</kbd>–<kbd>7</kbd> play a card · <kbd>Enter</kbd> end turn · <kbd>R</kbd> restart · Gold outline = combo ready</p>
-  </section>
-
-  <section id="end-screen" class="screen hidden">
-    <p class="eyebrow" id="end-eyebrow">THE LANTERNS DECIDE</p>
-    <h1 id="end-title">Victory</h1>
-    <p class="tagline" id="end-text"></p>
-    <div class="end-stats">
-      <div><b id="end-score">0</b><small>FINAL SCORE</small></div>
-      <div><b id="end-rounds">1</b><small>ROUNDS</small></div>
-      <div><b id="end-best">0</b><small>BEST COMBO</small></div>
-    </div>
-    <button id="again-btn" class="primary">Duel again</button>
-  </section>
-</main>
-<script type="module" src="src/main.js"></script>
+<main id="app"></main>
+<script src="src/cards.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/main.js"></script>
 </body>
 </html>
